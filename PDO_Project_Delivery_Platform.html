@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PDO · Engineering Project Delivery Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --canvas:#0E1620; --panel:#16202C; --panel-2:#1C2A38; --elevated:#22323F;
+  --line:#26384A; --line-soft:#1E2C39;
+  --ink:#E8EEF4; --ink-2:#A9BACB; --ink-3:#6C8197;
+  --pdo:#E63329; --pdo-soft:#7d211c;
+  --green:#33D49A; --amber:#F5A623; --red:#FB5B53; --blue:#4EA8FF;
+  --ond:#2DD4BF; --osd:#F5A623; --gd:#A78BFA; --uid:#4EA8FF;
+  --grid:#1d2a36;
+  --r:10px; --r-lg:14px;
+  --shadow:0 8px 30px rgba(0,0,0,.35);
+  --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --sans:'IBM Plex Sans',system-ui,sans-serif;
+  --display:'Archivo','IBM Plex Sans',system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--canvas);color:var(--ink);font-family:var(--sans);
+  font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased;
+  display:flex;min-height:100vh;overflow-x:hidden;
+}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#2c3d4d;border-radius:6px}
+::-webkit-scrollbar-track{background:transparent}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ============ NAV RAIL ============ */
+.rail{
+  width:230px;flex-shrink:0;background:#0B121A;border-right:1px solid var(--line-soft);
+  display:flex;flex-direction:column;position:sticky;top:0;height:100vh;
+}
+.brand{padding:20px 18px 16px;border-bottom:1px solid var(--line-soft)}
+.brand-row{display:flex;align-items:center;gap:11px}
+.brand-mark{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--pdo),#a3251d);
+  display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:15px;color:#fff;letter-spacing:-.5px;flex-shrink:0}
+.brand-name{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:-.2px;line-height:1.1}
+.brand-sub{font-size:10.5px;color:var(--ink-3);letter-spacing:.16em;text-transform:uppercase;margin-top:2px}
+.nav{padding:10px 10px;flex:1;overflow-y:auto}
+.nav-label{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-3);padding:14px 10px 6px}
+.nav-item{
+  display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:8px;cursor:pointer;
+  color:var(--ink-2);font-size:13px;font-weight:500;transition:background .12s,color .12s;user-select:none;
+}
+.nav-item svg{width:17px;height:17px;flex-shrink:0;opacity:.85}
+.nav-item:hover{background:#131e29;color:var(--ink)}
+.nav-item.active{background:linear-gradient(90deg,rgba(230,51,41,.16),rgba(230,51,41,.03));color:#fff}
+.nav-item.active::before{content:"";position:absolute;left:0;width:3px;height:20px;background:var(--pdo);border-radius:0 3px 3px 0}
+.nav-item{position:relative}
+.rail-foot{padding:12px 16px;border-top:1px solid var(--line-soft);font-size:11px;color:var(--ink-3)}
+.rail-foot b{color:var(--ink-2);font-weight:600}
+
+/* ============ MAIN ============ */
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{
+  position:sticky;top:0;z-index:30;background:rgba(14,22,32,.86);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+}
+.page-title{font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:-.3px}
+.page-sub{font-size:12px;color:var(--ink-3);margin-top:1px}
+.topbar-spacer{flex:1}
+.filterbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.filter-chip{
+  display:flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);
+  border-radius:8px;padding:7px 11px;font-size:12.5px;color:var(--ink-2);cursor:pointer;position:relative;
+}
+.filter-chip:hover{border-color:#3a4d5e;color:var(--ink)}
+.filter-chip b{color:var(--ink);font-weight:600}
+.filter-chip .caret{opacity:.5}
+.dropdown{
+  position:absolute;top:calc(100% + 6px);left:0;background:var(--panel-2);border:1px solid var(--line);
+  border-radius:10px;box-shadow:var(--shadow);padding:8px;min-width:210px;z-index:50;display:none;max-height:340px;overflow:auto;
+}
+.dropdown.open{display:block}
+.dd-group{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);padding:8px 8px 4px}
+.dd-item{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:7px;cursor:pointer;font-size:13px;color:var(--ink-2)}
+.dd-item:hover{background:#22303d;color:var(--ink)}
+.dd-check{width:15px;height:15px;border-radius:4px;border:1.5px solid var(--ink-3);flex-shrink:0;display:grid;place-items:center}
+.dd-item.on .dd-check{background:var(--pdo);border-color:var(--pdo)}
+.dd-item.on .dd-check::after{content:"✓";font-size:10px;color:#fff;font-weight:700}
+.btn{background:var(--pdo);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:var(--sans)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink-2)}
+.btn.ghost:hover{color:var(--ink);border-color:#3a4d5e}
+
+.content{padding:22px 24px 60px;max-width:1640px;width:100%}
+.view{display:none}
+.view.active{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ============ PRIMITIVES ============ */
+.grid{display:grid;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px}
+.card.tight{padding:14px 16px}
+.card-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px}
+.card-title{font-family:var(--display);font-weight:600;font-size:14px;letter-spacing:.2px}
+.card-note{font-size:11.5px;color:var(--ink-3)}
+.eyebrow{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+
+.kstrip{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:18px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 18px;position:relative;overflow:hidden}
+.kpi::after{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--accent,var(--pdo))}
+.kpi .k-label{font-size:11px;color:var(--ink-3);letter-spacing:.04em;text-transform:uppercase;font-weight:600}
+.kpi .k-val{font-family:var(--display);font-weight:800;font-size:30px;letter-spacing:-1px;margin-top:7px;line-height:1}
+.kpi .k-val span{font-size:15px;color:var(--ink-3);font-weight:600;letter-spacing:0}
+.kpi .k-foot{font-size:11.5px;color:var(--ink-2);margin-top:8px;display:flex;align-items:center;gap:6px}
+.delta{font-family:var(--mono);font-weight:600;font-size:11.5px;padding:1px 6px;border-radius:5px}
+.delta.up{color:var(--green);background:rgba(51,212,154,.1)}
+.delta.down{color:var(--red);background:rgba(251,91,83,.1)}
+
+.mono{font-family:var(--mono)}
+.tag{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;font-family:var(--mono);letter-spacing:.02em}
+.tag.g{color:var(--green);background:rgba(51,212,154,.12)}
+.tag.a{color:var(--amber);background:rgba(245,166,35,.13)}
+.tag.r{color:var(--red);background:rgba(251,91,83,.13)}
+.tag.n{color:var(--ink-2);background:#23323f}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
+.dot.g{background:var(--green)}.dot.a{background:var(--amber)}.dot.r{background:var(--red)}.dot.n{background:var(--ink-3)}
+
+/* ORP PIPELINE (signature) */
+.pipeline{display:flex;align-items:stretch;gap:0;overflow-x:auto;padding-bottom:4px}
+.phase{
+  flex:1;min-width:150px;background:var(--panel-2);border:1px solid var(--line);position:relative;cursor:pointer;
+  padding:14px 14px 12px;transition:background .15s,border-color .15s;
+}
+.phase:first-child{border-radius:12px 0 0 12px}
+.phase:last-child{border-radius:0 12px 12px 0}
+.phase:not(:last-child){border-right:none}
+.phase:hover{background:#22323f}
+.phase.sel{background:linear-gradient(180deg,rgba(230,51,41,.14),transparent);border-color:var(--pdo)}
+.phase-name{font-family:var(--display);font-weight:700;font-size:13px}
+.phase-dg{font-family:var(--mono);font-size:10px;color:var(--ink-3);margin-top:1px}
+.phase-count{font-family:var(--display);font-weight:800;font-size:28px;margin:8px 0 2px;letter-spacing:-1px}
+.phase-capex{font-size:11px;color:var(--ink-2);font-family:var(--mono)}
+.phase-rag{display:flex;height:5px;border-radius:3px;overflow:hidden;margin-top:10px;gap:1px}
+.phase-rag i{display:block;height:100%}
+.gate{width:0;align-self:center;position:relative;z-index:2}
+.gate-pin{position:absolute;top:50%;left:-9px;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;
+  background:var(--canvas);border:2px solid var(--pdo);display:grid;place-items:center;font-family:var(--mono);font-size:7px;color:var(--pdo);font-weight:700}
+
+/* corporate milestone year track */
+.yeartrack{position:relative;padding:30px 0 8px;margin-top:6px}
+.yt-axis{position:relative;height:2px;background:var(--line);border-radius:2px;margin:0 8px}
+.yt-month{position:absolute;top:-22px;font-size:10px;color:var(--ink-3);font-family:var(--mono);transform:translateX(-50%)}
+.yt-tick{position:absolute;top:-4px;width:1px;height:10px;background:var(--line)}
+.yt-now{position:absolute;top:-30px;bottom:-8px;width:2px;background:var(--blue);opacity:.7}
+.yt-now span{position:absolute;top:-2px;left:5px;font-size:9px;color:var(--blue);font-family:var(--mono);white-space:nowrap}
+.yt-pin{position:absolute;transform:translateX(-50%);cursor:pointer}
+.yt-pin .pin-dot{width:13px;height:13px;border-radius:50%;border:2px solid var(--canvas);margin:0 auto}
+.yt-pin .pin-lbl{font-size:9px;font-family:var(--mono);white-space:nowrap;text-align:center;margin-top:3px;color:var(--ink-2);max-width:70px;overflow:hidden;text-overflow:ellipsis}
+
+/* tables */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+thead th{
+  text-align:left;padding:11px 14px;background:var(--panel-2);color:var(--ink-3);font-weight:600;
+  font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;border-bottom:1px solid var(--line);
+  white-space:nowrap;position:sticky;top:0;cursor:pointer;user-select:none;
+}
+thead th:hover{color:var(--ink)}
+tbody td{padding:10px 14px;border-bottom:1px solid var(--line-soft);white-space:nowrap}
+tbody tr{cursor:pointer;transition:background .1s}
+tbody tr:hover{background:#1a2733}
+tbody tr:last-child td{border-bottom:none}
+.num{font-family:var(--mono);text-align:right}
+.proj-name{font-weight:600;color:var(--ink)}
+.proj-code{font-family:var(--mono);font-size:10.5px;color:var(--ink-3)}
+
+/* bars */
+.minibar{height:6px;background:#22313e;border-radius:4px;overflow:hidden;min-width:80px}
+.minibar i{display:block;height:100%;border-radius:4px}
+.varbar{display:flex;align-items:center;gap:8px}
+
+/* portfolio map kanban */
+.kanban{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px}
+.kcol{flex:1;min-width:188px;background:var(--panel);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;max-height:640px}
+.kcol-head{padding:12px 13px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);border-radius:12px 12px 0 0}
+.kcol-name{font-family:var(--display);font-weight:700;font-size:12.5px;display:flex;justify-content:space-between;align-items:center}
+.kcol-count{font-family:var(--mono);font-size:11px;color:var(--ink-3);background:#22313e;padding:1px 7px;border-radius:6px}
+.kcol-body{overflow-y:auto;padding:9px;display:flex;flex-direction:column;gap:8px}
+.pcard{background:var(--panel-2);border:1px solid var(--line);border-left-width:3px;border-radius:9px;padding:10px 11px;cursor:pointer;transition:transform .1s,border-color .1s}
+.pcard:hover{transform:translateY(-1px);border-color:#3a4d5e}
+.pcard-top{display:flex;justify-content:space-between;align-items:start;gap:6px}
+.pcard-name{font-size:12px;font-weight:600;line-height:1.25}
+.pcard-meta{font-size:10px;color:var(--ink-3);font-family:var(--mono);margin-top:5px;display:flex;gap:8px;flex-wrap:wrap}
+.pcard-foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:10.5px;font-family:var(--mono);color:var(--ink-2)}
+
+/* cluster cards */
+.clustergrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.ccard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;transition:transform .12s,border-color .12s;position:relative;overflow:hidden}
+.ccard:hover{transform:translateY(-2px);border-color:#3a4d5e}
+.ccard-bar{position:absolute;top:0;left:0;right:0;height:3px;background:var(--accent)}
+.ccard-dir{font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--accent)}
+.ccard-name{font-family:var(--display);font-weight:700;font-size:17px;margin:3px 0 12px}
+.ccard-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ccard-stat .s-lbl{font-size:10px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em}
+.ccard-stat .s-val{font-family:var(--display);font-weight:700;font-size:18px;margin-top:1px}
+.ccard-rag{display:flex;height:6px;border-radius:4px;overflow:hidden;margin-top:13px;gap:2px}
+.ccard-rag i{display:block;height:100%;border-radius:2px}
+
+/* sensitivity */
+.slider-row{display:flex;flex-direction:column;gap:5px;margin-bottom:18px}
+.slider-row label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-2)}
+.slider-row label b{font-family:var(--mono);color:var(--ink)}
+input[type=range]{-webkit-appearance:none;width:100%;height:5px;border-radius:4px;background:#2a3a48;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--pdo);cursor:pointer;border:2px solid #fff2}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--pdo);cursor:pointer;border:none}
+.scenario-out{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:6px}
+.scenario-box{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:13px}
+.scenario-box .sb-lbl{font-size:10.5px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em}
+.scenario-box .sb-val{font-family:var(--display);font-weight:800;font-size:24px;margin-top:5px;letter-spacing:-.5px}
+.scenario-box .sb-sub{font-size:11px;font-family:var(--mono);margin-top:3px}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(4,9,14,.6);backdrop-filter:blur(2px);z-index:80;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100vh;width:480px;max-width:92vw;background:var(--panel);border-left:1px solid var(--line);
+  z-index:90;transform:translateX(100%);transition:transform .26s cubic-bezier(.4,0,.2,1);overflow-y:auto;box-shadow:-12px 0 40px rgba(0,0,0,.4)}
+.drawer.open{transform:none}
+.drawer-head{padding:20px 22px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2}
+.drawer-body{padding:20px 22px 40px}
+.drawer-close{position:absolute;top:18px;right:18px;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);
+  background:var(--panel-2);color:var(--ink-2);cursor:pointer;font-size:16px;display:grid;place-items:center}
+.drawer-close:hover{color:var(--ink)}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:14px 0}
+.kv > div{background:var(--panel-2);padding:11px 13px}
+.kv .kv-l{font-size:10.5px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em}
+.kv .kv-v{font-size:14px;font-weight:600;font-family:var(--mono);margin-top:3px}
+.section-h{font-family:var(--display);font-weight:600;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);margin:22px 0 10px}
+
+.two{display:grid;grid-template-columns:1.55fr 1fr;gap:16px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.chart-box{position:relative;height:260px}
+.chart-box.tall{height:320px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-2);margin-top:10px}
+.legend span{display:flex;align-items:center;gap:6px}
+.seg{display:inline-flex;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:3px;gap:2px}
+.seg button{background:none;border:none;color:var(--ink-3);font-family:var(--sans);font-size:12px;font-weight:600;padding:6px 13px;border-radius:7px;cursor:pointer}
+.seg button.on{background:var(--pdo);color:#fff}
+.searchbox{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;color:var(--ink);font-family:var(--sans);font-size:13px;min-width:240px}
+.searchbox::placeholder{color:var(--ink-3)}
+.pill{font-size:10.5px;font-family:var(--mono);padding:2px 7px;border-radius:5px;background:#22313e;color:var(--ink-2)}
+.risk-row{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid var(--line-soft)}
+.risk-row:last-child{border:none}
+.risk-rank{font-family:var(--display);font-weight:800;font-size:15px;color:var(--ink-3);width:22px}
+.risk-main{flex:1;min-width:0}
+.risk-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.risk-sub{font-size:11px;color:var(--ink-3);font-family:var(--mono)}
+.empty{padding:40px;text-align:center;color:var(--ink-3);font-size:13px}
+@media(max-width:1100px){.kstrip{grid-template-columns:repeat(2,1fr)}.two,.three{grid-template-columns:1fr}.scenario-out{grid-template-columns:1fr}}
+@media(max-width:760px){.rail{display:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="scrim" id="scrim" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer"></div>
+<script>
+/* ===================================================================
+   PDO ENGINEERING PROJECT DELIVERY PLATFORM — prototype logic
+   Single-file mockup. Dummy data generated deterministically.
+   =================================================================== */
+
+/* ---------- seeded PRNG (stable data across reloads) ---------- */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let RND=mulberry32(20260617);
+const rnd=()=>RND();
+const ri=(a,b)=>Math.floor(rnd()*(b-a+1))+a;
+const pick=arr=>arr[Math.floor(rnd()*arr.length)];
+const gauss=(m,s)=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return m+s*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+
+/* ---------- reference / config (PROGRAMMABLE) ---------- */
+const DIRECTORATES=[
+  {code:'OND',name:'Oman North',color:'var(--ond)',clusters:['Fahud','Yibal','Qarn Alam','Lekhwair']},
+  {code:'OSD',name:'Oman South',color:'var(--osd)',clusters:['Greater Birba','Marmul','Bahja Rima','Amal','Nimr']},
+  {code:'GD', name:'Gas',        color:'var(--gd)', clusters:['Saih Rawl','Saih Nihayda','Kauthar','Gas Central']},
+  {code:'UID',name:'Infrastructure',color:'var(--uid)',clusters:['Infrastructure']},
+];
+const DIR_BY_CLUSTER={};
+DIRECTORATES.forEach(d=>d.clusters.forEach(c=>DIR_BY_CLUSTER[c]=d));
+
+const PHASES=['Identify','Assess','Select','Define','Execute','Operate'];
+const PHASE_DG={Identify:'DG1',Assess:'DG2',Select:'DG3',Define:'DG4',Execute:'DG5',Operate:'—'};
+
+const MILESTONES=[
+ {phase:'Identify',dg:'DG1',m:'M010',desc:'DG1 Achieved'},
+ {phase:'Assess',dg:'DG2',m:'M020',desc:'DG2 Achieved'},
+ {phase:'Select',dg:'DG3',m:'M030',desc:'Concept Select Gate (DG3a)'},
+ {phase:'Select',dg:'DG3',m:'M040',desc:'DG3 (DG3b)'},
+ {phase:'Define',dg:'DG4',m:'M050',desc:'FEED Start'},
+ {phase:'Define',dg:'DG4',m:'M060',desc:'DG4 Achieved'},
+ {phase:'Define',dg:'DG4',m:'M065',desc:'FID (Final Investment Decision)'},
+ {phase:'Execute',dg:'DG5',m:'M070',desc:'Start Detailed Design & Engineering'},
+ {phase:'Execute',dg:'DG5',m:'M075',desc:'AFC Issued'},
+ {phase:'Execute',dg:'DG5',m:'M075A',desc:'AFC Shutdown Scope'},
+ {phase:'Execute',dg:'DG5',m:'M080',desc:'Award all LL Procurement'},
+ {phase:'Execute',dg:'DG5',m:'M080A',desc:'Shutdown Procurement Completed'},
+ {phase:'Execute',dg:'DG5',m:'M90',desc:'Award All Contracts'},
+ {phase:'Execute',dg:'DG5',m:'M100',desc:'Start Construction'},
+ {phase:'Execute',dg:'DG5',m:'M105',desc:'Facility Shutdown Completed'},
+ {phase:'Execute',dg:'DG5',m:'M110',desc:'Ready for PSUA'},
+ {phase:'Execute',dg:'DG5',m:'M120',desc:'PSUA closed, SoF Signed & RFSU'},
+ {phase:'Execute',dg:'DG5',m:'M125',desc:'Facility Start-up'},
+ {phase:'Execute',dg:'DG5',m:'M130',desc:'On-Stream & Provisional Acceptance'},
+ {phase:'Execute',dg:'DG5',m:'M135',desc:'Final Acceptance'},
+ {phase:'Operate',dg:'—',m:'M140',desc:'VAR5 Completed'},
+ {phase:'Operate',dg:'—',m:'M150',desc:'Project Closeout Certificate Issued'},
+];
+const MS_PROGRESS={M010:3,M020:8,M030:14,M040:20,M050:28,M060:34,M065:40,M070:46,M075:52,'M075A':54,M080:58,'M080A':61,M90:65,M100:71,M105:75,M110:81,M120:86,M125:91,M130:96,M135:98,M140:99,M150:100};
+const MS_BY_PHASE={};
+MILESTONES.forEach(x=>{(MS_BY_PHASE[x.phase]=MS_BY_PHASE[x.phase]||[]).push(x)});
+
+/* CAPEX bands (USD millions) — programmable */
+const CAPEX_BANDS=[
+ {band:'A',label:'Mega (>$500M)',min:500,max:1500,w:3},
+ {band:'B',label:'Major ($250–500M)',min:250,max:500,w:7},
+ {band:'C',label:'Large ($100–250M)',min:100,max:250,w:18},
+ {band:'D',label:'Medium ($25–100M)',min:25,max:100,w:38},
+ {band:'E',label:'Small (<$25M)',min:5,max:25,w:34},
+];
+/* archetype dimensions — programmable */
+const ARCH={
+  plot:['On-plot','Off-plot'],
+  field:['Greenfield','Brownfield'],
+  stream:['Hydrocarbon','Non-hydrocarbon'],
+  type:['Facilities','Wells','Pipeline','Power & Utilities','EOR','Gas Compression','Water Management','Decarbonisation'],
+};
+const SCOPE_WORDS=['Water Injection','Gas Compression','Debottlenecking','Polymer Flood','Field Development','Gathering Station','Power Upgrade','Depletion Compression','Produced Water','Crude Storage','Wellhead Upgrade','Pipeline Replacement','Solar Tie-in','EOR Expansion','Flowline Renewal','Manifold Upgrade','Sulphur Recovery','Slug Catcher','Dehydration Unit','Booster Station','Steam Generation','Gas Lift','Desalination','Export Line','Cluster Revamp'];
+const SUFFIX=['Ph 1','Ph 2','Ph 3','Expansion','Revamp','Phase II','Upgrade','',''];
+const PMOC_REASONS=['Scope change — additional wells tie-in','Subsurface re-evaluation','Contractor performance / re-award','Long-lead delivery slippage','HSE / regulatory requirement','Budget re-phasing','Interface with shutdown window','Concept optimisation'];
+
+/* ---------- helpers ---------- */
+const NOW=new Date('2026-06-17');
+const YEAR=2026;
+const fmtM=v=>v>=1000?'$'+(v/1000).toFixed(2)+'B':'$'+Math.round(v)+'M';
+const fmtM1=v=>v>=1000?'$'+(v/1000).toFixed(2)+'B':'$'+v.toFixed(0)+'M';
+const fmtDate=d=>d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+const fmtMon=d=>d.toLocaleDateString('en-GB',{month:'short',year:'2-digit'});
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const ragClass=r=>r==='Green'?'g':r==='Amber'?'a':r==='Red'?'r':'n';
+const ragColor=r=>r==='Green'?'var(--green)':r==='Amber'?'var(--amber)':r==='Red'?'var(--red)':'var(--ink-3)';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* ---------- weighted pick for bands & phases ---------- */
+function wpick(items,wkey){const tot=items.reduce((s,i)=>s+i[wkey],0);let r=rnd()*tot;for(const it of items){if((r-=it[wkey])<=0)return it}return items[items.length-1]}
+const PHASE_W=[{p:'Identify',w:16},{p:'Assess',w:15},{p:'Select',w:18},{p:'Define',w:20},{p:'Execute',w:25},{p:'Operate',w:6}];
+
+/* ===================================================================
+   GENERATE PORTFOLIO
+   =================================================================== */
+function genProjects(n){
+  const out=[];
+  for(let i=0;i<n;i++){
+    const dir=wpick(DIRECTORATES.map(d=>({...d,w:d.code==='UID'?6:d.code==='GD'?9:12})),'w');
+    const cluster=pick(dir.clusters);
+    const phaseObj=wpick(PHASE_W,'w');
+    const phase=phaseObj.p;
+    const msList=MS_BY_PHASE[phase];
+    const ms=msList[Math.min(msList.length-1,Math.floor(Math.pow(rnd(),1.3)*msList.length))];
+    const band=wpick(CAPEX_BANDS,'w');
+    const baselineCapex=Math.round(ri(band.min,band.max));
+
+    const basePct=MS_PROGRESS[ms.m]||10;
+    const pct=clamp(Math.round(basePct+gauss(0,3)),1,100);
+
+    /* EVM */
+    let spi=clamp(gauss(1.01,0.075),0.7,1.18);
+    let cpi=clamp(gauss(1.005,0.06),0.74,1.16);
+    const pmocCount=rnd()<0.26?ri(1,3):0;
+    if(pmocCount){spi-=0.04*pmocCount*rnd();cpi-=0.03*pmocCount*rnd();}
+    spi=clamp(spi,0.62,1.2);cpi=clamp(cpi,0.7,1.18);
+    const ev=baselineCapex*pct/100;
+    const pv=ev/spi;
+    const ac=ev/cpi;
+    const eac=baselineCapex/cpi;                 // BAC/CPI
+    const costVarPct=(eac-baselineCapex)/baselineCapex;
+
+    /* schedule */
+    const durMonths=Math.round( (band.band==='A'?52:band.band==='B'?42:band.band==='C'?34:band.band==='D'?24:16) * (0.8+rnd()*0.5) );
+    const startOffset=ri(-Math.round(durMonths*0.85),Math.round(durMonths*0.2));
+    const baselineStart=addDays(NOW,startOffset*30);
+    const baselineFinish=addDays(baselineStart,durMonths*30);
+    const remainingDays=Math.max(20,Math.round(durMonths*30*(1-pct/100)));
+    const slip=Math.round((1/spi-1)*remainingDays + gauss(0,8));
+    const forecastFinish=addDays(baselineFinish,Math.max(slip,-20));
+
+    /* next milestone date */
+    const nb=addDays(NOW,ri(15,260));
+    const nf=addDays(nb,Math.round(slip*0.4+gauss(0,6)));
+
+    /* RAG */
+    let rag='Green';
+    const overrun=costVarPct;
+    if(spi<0.9||cpi<0.9||slip>110||overrun>0.15) rag='Red';
+    else if(spi<0.97||cpi<0.965||slip>40||overrun>0.07) rag='Amber';
+    if(phase==='Operate') rag = rnd()<0.85?'Green':'Amber';
+
+    const riskScore=clamp(Math.round(
+      (1-spi)*120 + (1-cpi)*140 + Math.max(0,slip)/3 + Math.max(0,overrun)*180 + pmocCount*9 + (rag==='Red'?25:rag==='Amber'?10:0)
+    ),0,100);
+
+    const scope=pick(SCOPE_WORDS), suf=pick(SUFFIX);
+    const name=`${cluster} ${scope}${suf?' '+suf:''}`;
+    const seq=String(out.filter(p=>p.cluster===cluster).length+1).padStart(2,'0');
+    const code=`${dir.code}-${cluster.slice(0,3).toUpperCase()}-${seq}`;
+
+    out.push({
+      id:i+1, code, name,
+      directorate:dir.name, dirCode:dir.code, dirColor:dir.color, cluster,
+      arch:{plot:pick(ARCH.plot),field:pick(ARCH.field),stream:rnd()<0.82?'Hydrocarbon':'Non-hydrocarbon',type:pick(ARCH.type)},
+      capexBand:band.band, bandLabel:band.label,
+      phase, dg:ms.dg, milestone:ms.m, milestoneDesc:ms.desc,
+      pct,
+      baselineCapex, actualCapex:ac, eac, ev, pv, ac,
+      spi:+spi.toFixed(3), cpi:+cpi.toFixed(3),
+      costVarPct, scheduleVarDays:slip,
+      baselineStart, baselineFinish, forecastFinish,
+      nextMsDate:nb, nextMsForecast:nf,
+      rag, riskScore, pmocCount,
+      pmocReason: pmocCount?pick(PMOC_REASONS):null,
+      isCorporate:false, corpTarget:null, corpStatus:null, corpMs:null,
+    });
+  }
+  /* designate corporate milestones across the year */
+  const corpCount=14;
+  const candidates=out.filter(p=>['Select','Define','Execute'].includes(p.phase)).sort((a,b)=>b.baselineCapex-a.baselineCapex);
+  const chosen=[];
+  for(let k=0;k<corpCount && k<candidates.length;k++){
+    // spread by stepping through high-value list with some randomness
+    const idx=Math.min(candidates.length-1,Math.round(k*candidates.length/corpCount + ri(0,2)));
+    const p=candidates[idx]; if(!p||p.isCorporate){k--;continue;}
+    p.isCorporate=true;
+    const month=ri(0,11);
+    p.corpTarget=new Date(YEAR,month,ri(5,26));
+    p.corpMs=p.milestone;
+    const slipDays=p.rag==='Green'?ri(-14,6):p.rag==='Amber'?ri(3,26):ri(18,72);
+    p.corpForecast=addDays(p.corpTarget,slipDays);
+    p.corpStatus= slipDays>30?'Delayed': slipDays>5?'At risk':'On track';
+    chosen.push(p);
+  }
+  return out;
+}
+
+const PROJECTS=genProjects(124);
+
+/* ---------- aggregation helpers ---------- */
+function agg(list){
+  const t={n:list.length,baseline:0,actual:0,eac:0,ev:0,green:0,amber:0,red:0,corp:0,delayed:0};
+  list.forEach(p=>{t.baseline+=p.baselineCapex;t.actual+=p.actualCapex;t.eac+=p.eac;t.ev+=p.ev;
+    t[ragClass(p.rag)==='g'?'green':ragClass(p.rag)==='a'?'amber':'red']++;
+    if(p.isCorporate)t.corp++; if(p.scheduleVarDays>40)t.delayed++;});
+  t.spi=t.ev/(list.reduce((s,p)=>s+p.pv,0)||1);
+  t.cpi=t.ev/(t.actual||1);
+  return t;
+}
+
+window.__PDO__={PROJECTS,DIRECTORATES,MILESTONES,PHASES,agg};
+/* ===================================================================
+   VIEW LAYER
+   =================================================================== */
+const C={green:'#33D49A',amber:'#F5A623',red:'#FB5B53',blue:'#4EA8FF',pdo:'#E63329',
+  ond:'#2DD4BF',osd:'#F5A623',gd:'#A78BFA',uid:'#4EA8FF',
+  ink:'#E8EEF4',ink2:'#A9BACB',ink3:'#6C8197',grid:'#1d2a36',panel:'#1C2A38',line:'#26384A'};
+const DIRC={OND:C.ond,OSD:C.osd,GD:C.gd,UID:C.uid};
+
+const NAV=[
+  {id:'overview',  label:'Executive Overview', grp:'Command', icon:'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z'},
+  {id:'corporate', label:'Corporate Milestones',grp:'Command', icon:'M5 3a2 2 0 00-2 2v14l4-3 4 3 4-3 4 3V5a2 2 0 00-2-2H5z'},
+  {id:'portfolio', label:'Portfolio Map',       grp:'Portfolio', icon:'M4 5h6v6H4V5zm10 0h6v6h-6V5zM4 15h6v4H4v-4zm10 0h6v4h-6v-4z'},
+  {id:'clusters',  label:'Clusters',            grp:'Portfolio', icon:'M12 2l9 5v10l-9 5-9-5V7l9-5zm0 2.3L5 8v8l7 4 7-4V8l-7-3.7z'},
+  {id:'milestones',label:'Milestone Tracker',   grp:'Portfolio', icon:'M9 16.2l-3.5-3.5L4 14.2 9 19l11-11-1.4-1.4L9 16.2z'},
+  {id:'capex',     label:'CAPEX Control',       grp:'Finance', icon:'M3 3v18h18v-2H5V3H3zm14 4l-4 4-3-3-4 4 1.4 1.4L9 11l3 3 5-5V12h2V7h-5z'},
+  {id:'database',  label:'Portfolio Database',  grp:'Data & Analysis', icon:'M12 3C7 3 3 4.6 3 6.5v11C3 19.4 7 21 12 21s9-1.6 9-3.5v-11C21 4.6 17 3 12 3zm0 2c4.4 0 7 1.3 7 1.5S16.4 8 12 8 5 6.7 5 6.5 7.6 5 12 5z'},
+  {id:'analytics', label:'Analytics & What-if', grp:'Data & Analysis', icon:'M3 3h2v18H3V3zm16 8h2v10h-2V11zm-8-6h2v16h-2V5zm-4 4h2v12H7V9zm8 2h2v10h-2V11z'},
+];
+
+const state={
+  view:'overview',
+  dirs:new Set(DIRECTORATES.map(d=>d.code)),
+  clusters:new Set(DIRECTORATES.flatMap(d=>d.clusters)),
+  search:'', phaseFilter:null,
+  mapGroup:'rag', capexView:'directorate', capexMode:'bar',
+  sortKey:'riskScore', sortDir:-1,
+  sens:{capex:0,slip:0,scope:0,contingency:8},
+};
+const chartReg={};
+function chart(id,cfg){if(chartReg[id])chartReg[id].destroy();const el=document.getElementById(id);if(!el)return;chartReg[id]=new Chart(el,cfg)}
+
+function filtered(){
+  return PROJECTS.filter(p=>state.dirs.has(p.dirCode)&&state.clusters.has(p.cluster)&&
+    (!state.search||(p.name+p.code+p.milestone).toLowerCase().includes(state.search.toLowerCase()))&&
+    (!state.phaseFilter||p.phase===state.phaseFilter));
+}
+
+/* ===================== SHELL ===================== */
+function buildShell(){
+  const groups=[...new Set(NAV.map(n=>n.grp))];
+  const nav=groups.map(g=>`<div class="nav-label">${g}</div>`+NAV.filter(n=>n.grp===g).map(n=>
+    `<div class="nav-item" data-view="${n.id}" onclick="setView('${n.id}')">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="${n.icon}"/></svg>${n.label}</div>`).join('')).join('');
+  document.getElementById('app').innerHTML=`
+   <aside class="rail">
+     <div class="brand"><div class="brand-row">
+       <div class="brand-mark">PDO</div>
+       <div><div class="brand-name">Project Delivery</div><div class="brand-sub">Engineering & Projects</div></div>
+     </div></div>
+     <nav class="nav">${nav}</nav>
+     <div class="rail-foot">Portfolio <b>${PROJECTS.length} projects</b><br>Demo data · FY${YEAR}</div>
+   </aside>
+   <main class="main">
+     <header class="topbar">
+       <div><div class="page-title" id="pgTitle"></div><div class="page-sub" id="pgSub"></div></div>
+       <div class="topbar-spacer"></div>
+       <div class="filterbar">
+         <div class="filter-chip" onclick="toggleDD(event,'ddDir')">Directorate <b id="dirLbl"></b><span class="caret">▾</span>
+           <div class="dropdown" id="ddDir"></div></div>
+         <div class="filter-chip" onclick="toggleDD(event,'ddClu')">Cluster <b id="cluLbl"></b><span class="caret">▾</span>
+           <div class="dropdown" id="ddClu"></div></div>
+         <input class="searchbox" placeholder="Search projects…" oninput="onSearch(this.value)">
+       </div>
+     </header>
+     <div class="content" id="content"></div>
+   </main>`;
+  buildDirDD();buildCluDD();
+  document.addEventListener('click',e=>{if(!e.target.closest('.filter-chip'))document.querySelectorAll('.dropdown').forEach(d=>d.classList.remove('open'))});
+}
+function buildDirDD(){
+  document.getElementById('ddDir').innerHTML=DIRECTORATES.map(d=>
+    `<div class="dd-item ${state.dirs.has(d.code)?'on':''}" onclick="toggleDir(event,'${d.code}')"><span class="dd-check"></span>${d.name} <span style="margin-left:auto;color:var(--ink-3);font-family:var(--mono);font-size:11px">${PROJECTS.filter(p=>p.dirCode===d.code).length}</span></div>`).join('');
+  updateLbls();
+}
+function buildCluDD(){
+  document.getElementById('ddClu').innerHTML=DIRECTORATES.map(d=>
+    `<div class="dd-group">${d.name}</div>`+d.clusters.map(c=>
+      `<div class="dd-item ${state.clusters.has(c)?'on':''}" onclick="toggleClu(event,'${c}')"><span class="dd-check"></span>${c}</div>`).join('')).join('');
+  updateLbls();
+}
+function updateLbls(){
+  document.getElementById('dirLbl').textContent=state.dirs.size===DIRECTORATES.length?'All':state.dirs.size+' sel';
+  const tot=DIRECTORATES.flatMap(d=>d.clusters).length;
+  document.getElementById('cluLbl').textContent=state.clusters.size===tot?'All':state.clusters.size+' sel';
+}
+window.toggleDD=(e,id)=>{e.stopPropagation();const dd=document.getElementById(id);const open=dd.classList.contains('open');document.querySelectorAll('.dropdown').forEach(d=>d.classList.remove('open'));if(!open)dd.classList.add('open')};
+window.toggleDir=(e,code)=>{e.stopPropagation();const d=DIRECTORATES.find(x=>x.code===code);
+  if(state.dirs.has(code)){state.dirs.delete(code);d.clusters.forEach(c=>state.clusters.delete(c));}
+  else{state.dirs.add(code);d.clusters.forEach(c=>state.clusters.add(c));}
+  buildDirDD();buildCluDD();render()};
+window.toggleClu=(e,c)=>{e.stopPropagation();state.clusters.has(c)?state.clusters.delete(c):state.clusters.add(c);
+  const d=DIR_BY_CLUSTER[c];const any=d.clusters.some(x=>state.clusters.has(x));any?state.dirs.add(d.code):state.dirs.delete(d.code);
+  buildDirDD();buildCluDD();render()};
+window.onSearch=v=>{state.search=v;render()};
+window.setView=id=>{state.view=id;document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.view===id));render()};
+
+/* ===================== RENDER ROUTER ===================== */
+const TITLES={
+ overview:['Executive Overview','Portfolio health, gates and corporate commitments at a glance'],
+ corporate:['Corporate Milestones','FY'+YEAR+' board commitments — forecast vs target'],
+ portfolio:['Portfolio Map','Every project positioned across the ORP stage-gate'],
+ clusters:['Clusters','Delivery performance by area — select to drill in'],
+ milestones:['Milestone Tracker','Projects grouped by current ORP milestone'],
+ capex:['CAPEX Control','Budget vs actual vs forecast across the portfolio'],
+ database:['Portfolio Database','Full project register — filter, sort and inspect'],
+ analytics:['Analytics & What-if','Cost & schedule sensitivity and scenario modelling'],
+};
+function render(){
+  const [t,s]=TITLES[state.view];
+  document.getElementById('pgTitle').textContent=t;
+  document.getElementById('pgSub').textContent=s;
+  const c=document.getElementById('content');
+  ({overview:vOverview,corporate:vCorporate,portfolio:vPortfolio,clusters:vClusters,
+    milestones:vMilestones,capex:vCapex,database:vDatabase,analytics:vAnalytics}[state.view])(c);
+}
+
+/* small builders */
+function kpi(label,val,accent,foot){return `<div class="kpi" style="--accent:${accent}"><div class="k-label">${label}</div><div class="k-val">${val}</div><div class="k-foot">${foot||''}</div></div>`}
+function ragBar(g,a,r){const t=g+a+r||1;return `<i style="width:${g/t*100}%;background:var(--green)"></i><i style="width:${a/t*100}%;background:var(--amber)"></i><i style="width:${r/t*100}%;background:var(--red)"></i>`}
+function tagRag(r){return `<span class="tag ${ragClass(r)}"><span class="dot ${ragClass(r)}"></span>${r}</span>`}
+
+/* ===================== 1. OVERVIEW ===================== */
+function vOverview(c){
+  const list=filtered(), t=agg(list);
+  const corp=list.filter(p=>p.isCorporate);
+  const corpOn=corp.filter(p=>p.corpStatus==='On track').length;
+  const atRisk=list.filter(p=>p.rag!=='Green').sort((a,b)=>b.riskScore-a.riskScore);
+  const burn=t.actual/t.baseline*100;
+
+  c.innerHTML=`
+   <div class="kstrip">
+     ${kpi('Active Projects',list.length,'var(--blue)',`<span class="pill">${t.corp} corporate</span>`)}
+     ${kpi('Portfolio CAPEX',fmtM(t.baseline),'var(--pdo)',`Forecast ${fmtM(t.eac)} <span class="delta ${t.eac>t.baseline?'down':'up'}">${t.eac>t.baseline?'+':''}${((t.eac-t.baseline)/t.baseline*100).toFixed(1)}%</span>`)}
+     ${kpi('CAPEX Spent',fmtM(t.actual),'var(--green)',`${burn.toFixed(0)}% of baseline drawn`)}
+     ${kpi('Schedule Index',t.spi.toFixed(2),t.spi<0.95?'var(--red)':t.spi<1?'var(--amber)':'var(--green)',`Portfolio SPI · ${t.delayed} delayed >40d`)}
+     ${kpi('At Risk',t.amber+t.red,'var(--amber)',`<span class="dot a"></span>${t.amber} amber &nbsp;<span class="dot r"></span>${t.red} red`)}
+   </div>
+
+   <div class="card" style="margin-bottom:16px">
+     <div class="card-head"><div><div class="eyebrow">ORP Stage-Gate Pipeline</div><div class="card-title" style="margin-top:3px">Where the portfolio sits — ${list.length} projects across six phases</div></div>
+       <div class="card-note">Click a phase to focus the portfolio</div></div>
+     <div class="pipeline" id="pipeline"></div>
+   </div>
+
+   <div class="two">
+     <div class="card">
+       <div class="card-head"><div class="card-title">Corporate milestones · FY${YEAR}</div>
+         <div class="card-note">${corpOn}/${corp.length} on track</div></div>
+       <div class="yeartrack" id="yeartrack"></div>
+       <div class="legend"><span><span class="dot g"></span>On track</span><span><span class="dot a"></span>At risk</span><span><span class="dot r"></span>Delayed</span><span style="color:var(--blue)">│ Today</span></div>
+     </div>
+     <div class="card">
+       <div class="card-head"><div class="card-title">Highest-risk projects</div><div class="card-note">by composite risk score</div></div>
+       <div>${atRisk.slice(0,7).map((p,i)=>`
+         <div class="risk-row" onclick="openProject(${p.id})">
+           <div class="risk-rank">${i+1}</div>
+           <div class="risk-main"><div class="risk-name">${p.name}</div>
+             <div class="risk-sub">${p.code} · ${p.milestone} · SPI ${p.spi} · ${p.scheduleVarDays>0?'+':''}${p.scheduleVarDays}d</div></div>
+           ${tagRag(p.rag)}<div class="mono" style="color:var(--ink-3);font-size:11px;width:26px;text-align:right">${p.riskScore}</div>
+         </div>`).join('')||'<div class="empty">No projects in selection.</div>'}</div>
+     </div>
+   </div>
+
+   <div class="two" style="margin-top:16px">
+     <div class="card"><div class="card-head"><div class="card-title">CAPEX — baseline vs forecast by directorate</div></div>
+       <div class="chart-box"><canvas id="ovCapex"></canvas></div></div>
+     <div class="card"><div class="card-head"><div class="card-title">Health distribution by phase</div></div>
+       <div class="chart-box"><canvas id="ovHealth"></canvas></div></div>
+   </div>`;
+
+  renderPipeline(list);
+  renderYearTrack(corp);
+
+  // capex by directorate
+  const dirs=[...new Set(list.map(p=>p.dirCode))];
+  const base=dirs.map(d=>list.filter(p=>p.dirCode===d).reduce((s,p)=>s+p.baselineCapex,0));
+  const fc=dirs.map(d=>list.filter(p=>p.dirCode===d).reduce((s,p)=>s+p.eac,0));
+  chart('ovCapex',{type:'bar',data:{labels:dirs,datasets:[
+     {label:'Baseline',data:base,backgroundColor:'#3a546b',borderRadius:5},
+     {label:'Forecast (EAC)',data:fc,backgroundColor:C.pdo,borderRadius:5}]},
+     options:baseOpts({stacked:false,money:true})});
+  // health by phase
+  const ph=PHASES;
+  chart('ovHealth',{type:'bar',data:{labels:ph,datasets:[
+     {label:'Green',data:ph.map(x=>list.filter(p=>p.phase===x&&p.rag==='Green').length),backgroundColor:C.green},
+     {label:'Amber',data:ph.map(x=>list.filter(p=>p.phase===x&&p.rag==='Amber').length),backgroundColor:C.amber},
+     {label:'Red',data:ph.map(x=>list.filter(p=>p.phase===x&&p.rag==='Red').length),backgroundColor:C.red}]},
+     options:baseOpts({stacked:true})});
+}
+
+function renderPipeline(list){
+  const el=document.getElementById('pipeline');
+  let html='';
+  PHASES.forEach((ph,i)=>{
+    const ps=list.filter(p=>p.phase===ph);
+    const cap=ps.reduce((s,p)=>s+p.baselineCapex,0);
+    const g=ps.filter(p=>p.rag==='Green').length,a=ps.filter(p=>p.rag==='Amber').length,r=ps.filter(p=>p.rag==='Red').length;
+    html+=`<div class="phase ${state.phaseFilter===ph?'sel':''}" onclick="focusPhase('${ph}')">
+       <div class="phase-name">${ph}</div><div class="phase-dg">${PHASE_DG[ph]}</div>
+       <div class="phase-count">${ps.length}</div>
+       <div class="phase-capex">${fmtM(cap)}</div>
+       <div class="phase-rag">${ragBar(g,a,r)}</div></div>`;
+    if(i<PHASES.length-1){const dg=['DG1','DG2','DG3','DG4','DG5'][i];html+=`<div class="gate"><div class="gate-pin">${dg}</div></div>`}
+  });
+  el.innerHTML=html;
+}
+window.focusPhase=ph=>{state.phaseFilter=state.phaseFilter===ph?null:ph;render()};
+
+function renderYearTrack(corp){
+  const el=document.getElementById('yeartrack');
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const pos=d=>{const start=new Date(YEAR,0,1),end=new Date(YEAR,11,31);return clamp((d-start)/(end-start)*100,0,100)};
+  let pins='', ticks='';
+  months.forEach((m,i)=>{const x=pos(new Date(YEAR,i,15));ticks+=`<div class="yt-tick" style="left:${x}%"></div><div class="yt-month" style="left:${x}%">${m}</div>`});
+  const now=pos(NOW);
+  corp.sort((a,b)=>a.corpTarget-b.corpTarget).forEach((p,i)=>{
+    const x=pos(p.corpTarget);const up=i%2===0;const col=ragColor(p.corpStatus==='On track'?'Green':p.corpStatus==='At risk'?'Amber':'Red');
+    pins+=`<div class="yt-pin" style="left:${x}%;top:${up?'-6px':'14px'}" onclick="openProject(${p.id})" title="${p.name}">
+       <div class="pin-dot" style="background:${col}"></div>
+       <div class="pin-lbl">${p.corpMs}</div></div>`;
+  });
+  el.innerHTML=`<div class="yt-now" style="left:${now}%"><span>Today</span></div><div class="yt-axis">${ticks}${pins}</div>`;
+}
+
+/* ===================== 2. CORPORATE ===================== */
+function vCorporate(c){
+  const list=filtered().filter(p=>p.isCorporate).sort((a,b)=>a.corpTarget-b.corpTarget);
+  const on=list.filter(p=>p.corpStatus==='On track').length,risk=list.filter(p=>p.corpStatus==='At risk').length,del=list.filter(p=>p.corpStatus==='Delayed').length;
+  c.innerHTML=`
+    <div class="kstrip" style="grid-template-columns:repeat(4,1fr)">
+      ${kpi('Corporate Milestones',list.length,'var(--pdo)','board commitments this year')}
+      ${kpi('On Track',on,'var(--green)',`${(on/list.length*100||0).toFixed(0)}% of commitments`)}
+      ${kpi('At Risk',risk,'var(--amber)','forecast slipping toward target')}
+      ${kpi('Delayed',del,'var(--red)','forecast past target date')}
+    </div>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Commitment calendar · FY${YEAR}</div>
+        <div class="legend"><span><span class="dot g"></span>On track</span><span><span class="dot a"></span>At risk</span><span><span class="dot r"></span>Delayed</span></div></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Project</th><th>Milestone</th><th>Cluster</th><th>Target</th><th>Forecast</th><th>Variance</th><th>CAPEX</th><th>Status</th></tr></thead>
+        <tbody>${list.map(p=>{const v=Math.round((p.corpForecast-p.corpTarget)/86400000);
+          return `<tr onclick="openProject(${p.id})">
+            <td><div class="proj-name">${p.name}</div><div class="proj-code">${p.code}</div></td>
+            <td><span class="tag n">${p.corpMs}</span><div style="font-size:11px;color:var(--ink-3);margin-top:3px">${p.milestoneDesc}</div></td>
+            <td>${p.cluster}</td>
+            <td class="mono">${fmtDate(p.corpTarget)}</td>
+            <td class="mono">${fmtDate(p.corpForecast)}</td>
+            <td class="num" style="color:${v>5?'var(--red)':v<-3?'var(--green)':'var(--ink-2)'}">${v>0?'+':''}${v}d</td>
+            <td class="num">${fmtM(p.baselineCapex)}</td>
+            <td>${tagRag(p.corpStatus==='On track'?'Green':p.corpStatus==='At risk'?'Amber':'Red')}</td></tr>`}).join('')||'<tr><td colspan=8 class="empty">No corporate milestones in current filter.</td></tr>'}</tbody>
+      </table></div>
+    </div>`;
+}
+
+/* ===================== 3. PORTFOLIO MAP ===================== */
+function vPortfolio(c){
+  const list=filtered();
+  const groupOpts={rag:'Health (RAG)',dir:'Directorate',band:'CAPEX band',type:'Project type',field:'Green/Brownfield'};
+  c.innerHTML=`
+    <div class="card-head" style="margin-bottom:14px">
+      <div class="seg">${Object.entries(groupOpts).map(([k,v])=>`<button class="${state.mapGroup===k?'on':''}" onclick="setMapGroup('${k}')">${v}</button>`).join('')}</div>
+      <div class="card-note">${list.length} projects · colour-coded by <b style="color:var(--ink)">${groupOpts[state.mapGroup]}</b></div>
+    </div>
+    <div class="kanban" id="kanban"></div>`;
+  const colorFor=p=>{
+    if(state.mapGroup==='rag')return ragColor(p.rag);
+    if(state.mapGroup==='dir')return DIRC[p.dirCode];
+    if(state.mapGroup==='band')return {A:'#FB5B53',B:'#F5A623',C:'#4EA8FF',D:'#33D49A',E:'#6C8197'}[p.capexBand];
+    if(state.mapGroup==='type')return ['#FB5B53','#F5A623','#33D49A','#4EA8FF','#A78BFA','#2DD4BF','#E63329','#8aa0b5'][ARCH.type.indexOf(p.arch.type)%8];
+    return p.arch.field==='Greenfield'?C.green:C.amber;
+  };
+  document.getElementById('kanban').innerHTML=PHASES.map(ph=>{
+    const ps=list.filter(p=>p.phase===ph).sort((a,b)=>b.riskScore-a.riskScore);
+    return `<div class="kcol"><div class="kcol-head"><div class="kcol-name">${ph}<span class="kcol-count">${ps.length}</span></div>
+      <div style="font-size:10px;color:var(--ink-3);font-family:var(--mono);margin-top:3px">${PHASE_DG[ph]} · ${fmtM(ps.reduce((s,p)=>s+p.baselineCapex,0))}</div></div>
+      <div class="kcol-body">${ps.map(p=>`
+        <div class="pcard" style="border-left-color:${colorFor(p)}" onclick="openProject(${p.id})">
+          <div class="pcard-top"><div class="pcard-name">${p.name}</div><span class="dot ${ragClass(p.rag)}"></span></div>
+          <div class="pcard-meta"><span>${p.milestone}</span><span>${p.cluster}</span></div>
+          <div class="pcard-foot"><span>${fmtM(p.baselineCapex)}</span><span style="color:${p.scheduleVarDays>40?'var(--red)':p.scheduleVarDays>0?'var(--amber)':'var(--green)'}">${p.scheduleVarDays>0?'+':''}${p.scheduleVarDays}d</span></div>
+        </div>`).join('')||'<div class="empty" style="padding:18px;font-size:12px">—</div>'}</div></div>`;
+  }).join('');
+}
+window.setMapGroup=k=>{state.mapGroup=k;render()};
+
+/* ===================== 4. CLUSTERS ===================== */
+function vClusters(c){
+  const list=filtered();
+  const active=[...state.clusters];
+  c.innerHTML=`<div class="clustergrid">${DIRECTORATES.flatMap(d=>d.clusters).filter(cl=>active.includes(cl)).map(cl=>{
+    const ps=list.filter(p=>p.cluster===cl); if(!ps.length)return '';
+    const d=DIR_BY_CLUSTER[cl]; const t=agg(ps);
+    return `<div class="ccard" onclick="openCluster('${cl}')">
+      <div class="ccard-bar" style="background:${DIRC[d.code]}"></div>
+      <div class="ccard-dir" style="color:${DIRC[d.code]}">${d.name}</div>
+      <div class="ccard-name">${cl}</div>
+      <div class="ccard-stats">
+        <div class="ccard-stat"><div class="s-lbl">Projects</div><div class="s-val">${ps.length}</div></div>
+        <div class="ccard-stat"><div class="s-lbl">CAPEX</div><div class="s-val">${fmtM(t.baseline)}</div></div>
+        <div class="ccard-stat"><div class="s-lbl">SPI</div><div class="s-val" style="color:${t.spi<0.95?'var(--red)':t.spi<1?'var(--amber)':'var(--green)'}">${t.spi.toFixed(2)}</div></div>
+        <div class="ccard-stat"><div class="s-lbl">Corporate</div><div class="s-val">${t.corp}</div></div>
+      </div>
+      <div class="ccard-rag">${ragBar(t.green,t.amber,t.red)}</div></div>`;
+  }).join('')||'<div class="empty">No clusters in current selection.</div>'}</div>`;
+}
+window.openCluster=cl=>{
+  const ps=PROJECTS.filter(p=>p.cluster===cl);const d=DIR_BY_CLUSTER[cl];const t=agg(ps);
+  const byPhase=PHASES.map(ph=>ps.filter(p=>p.phase===ph).length);
+  openDrawerHTML(`
+    <div class="drawer-head">
+      <button class="drawer-close" onclick="closeDrawer()">✕</button>
+      <div class="eyebrow" style="color:${DIRC[d.code]}">${d.name} Directorate</div>
+      <div class="page-title" style="margin-top:4px">${cl}</div>
+      <div class="page-sub">${ps.length} projects · ${fmtM(t.baseline)} baseline CAPEX</div>
+    </div>
+    <div class="drawer-body">
+      <div class="kv">
+        <div><div class="kv-l">Forecast CAPEX</div><div class="kv-v">${fmtM(t.eac)}</div></div>
+        <div><div class="kv-l">Spent</div><div class="kv-v">${fmtM(t.actual)}</div></div>
+        <div><div class="kv-l">Schedule index</div><div class="kv-v" style="color:${t.spi<0.95?'var(--red)':'var(--ink)'}">${t.spi.toFixed(2)}</div></div>
+        <div><div class="kv-l">Cost index</div><div class="kv-v" style="color:${t.cpi<0.95?'var(--red)':'var(--ink)'}">${t.cpi.toFixed(2)}</div></div>
+      </div>
+      <div class="ccard-rag" style="height:8px">${ragBar(t.green,t.amber,t.red)}</div>
+      <div style="display:flex;gap:14px;margin-top:8px;font-size:11.5px;color:var(--ink-2)">
+        <span><span class="dot g"></span>${t.green} on track</span><span><span class="dot a"></span>${t.amber} watch</span><span><span class="dot r"></span>${t.red} red</span></div>
+      <div class="section-h">Phase distribution</div>
+      <div class="chart-box" style="height:180px"><canvas id="clPhase"></canvas></div>
+      <div class="section-h">Projects</div>
+      ${ps.sort((a,b)=>b.riskScore-a.riskScore).map(p=>`
+        <div class="risk-row" onclick="openProject(${p.id})">
+          <div class="risk-main"><div class="risk-name">${p.name}</div>
+            <div class="risk-sub">${p.milestone} · ${fmtM(p.baselineCapex)} · SPI ${p.spi}</div></div>${tagRag(p.rag)}</div>`).join('')}
+    </div>`);
+  chart('clPhase',{type:'bar',data:{labels:PHASES,datasets:[{data:byPhase,backgroundColor:DIRC[d.code],borderRadius:5}]},options:baseOpts({legend:false})});
+};
+
+/* ===================== 5. MILESTONES ===================== */
+function vMilestones(c){
+  const list=filtered();
+  c.innerHTML=`<div class="card" style="padding:0">
+    <div class="tablewrap" style="border:none">
+    <table><thead><tr><th>Milestone</th><th>Phase / DG</th><th>Description</th><th>Projects</th><th>CAPEX</th><th>Avg SPI</th><th>Delayed</th><th>Health</th></tr></thead>
+    <tbody>${MILESTONES.map(ms=>{
+      const ps=list.filter(p=>p.milestone===ms.m); if(!ps.length)return '';
+      const t=agg(ps);const delayed=ps.filter(p=>p.scheduleVarDays>40).length;
+      const avgSpi=ps.reduce((s,p)=>s+p.spi,0)/ps.length;
+      return `<tr onclick="openMilestone('${ms.m}')">
+        <td><span class="tag n">${ms.m}</span></td>
+        <td><div style="font-weight:600">${ms.phase}</div><div class="proj-code">${ms.dg}</div></td>
+        <td style="white-space:normal;max-width:280px;color:var(--ink-2)">${ms.desc}</td>
+        <td class="num">${ps.length}</td>
+        <td class="num">${fmtM(t.baseline)}</td>
+        <td class="num" style="color:${avgSpi<0.95?'var(--red)':avgSpi<1?'var(--amber)':'var(--green)'}">${avgSpi.toFixed(2)}</td>
+        <td class="num" style="color:${delayed?'var(--red)':'var(--ink-3)'}">${delayed||'—'}</td>
+        <td><div class="minibar" style="width:90px">${''}</div><div class="phase-rag" style="margin-top:0">${ragBar(t.green,t.amber,t.red)}</div></td></tr>`;
+    }).join('')||'<tr><td colspan=8 class="empty">No projects in selection.</td></tr>'}</tbody></table></div></div>`;
+}
+window.openMilestone=m=>{
+  const ms=MILESTONES.find(x=>x.m===m);const ps=filtered().filter(p=>p.milestone===m);
+  openDrawerHTML(`<div class="drawer-head"><button class="drawer-close" onclick="closeDrawer()">✕</button>
+     <div class="eyebrow">${ms.phase} · ${ms.dg}</div>
+     <div class="page-title" style="margin-top:4px"><span class="mono">${ms.m}</span></div>
+     <div class="page-sub">${ms.desc}</div></div>
+     <div class="drawer-body"><div class="section-h">${ps.length} projects at this milestone</div>
+     ${ps.sort((a,b)=>b.riskScore-a.riskScore).map(p=>`<div class="risk-row" onclick="openProject(${p.id})">
+        <div class="risk-main"><div class="risk-name">${p.name}</div>
+        <div class="risk-sub">${p.code} · ${p.cluster} · ${fmtM(p.baselineCapex)} · ${p.scheduleVarDays>0?'+':''}${p.scheduleVarDays}d</div></div>${tagRag(p.rag)}</div>`).join('')||'<div class="empty">None.</div>'}</div>`);
+};
+
+/* ===================== 6. CAPEX ===================== */
+function vCapex(c){
+  const list=filtered(),t=agg(list);
+  const variance=t.eac-t.baseline;
+  c.innerHTML=`
+    <div class="kstrip" style="grid-template-columns:repeat(4,1fr)">
+      ${kpi('Baseline budget',fmtM(t.baseline),'var(--blue)','approved portfolio CAPEX')}
+      ${kpi('Spent to date',fmtM(t.actual),'var(--green)',`${(t.actual/t.baseline*100).toFixed(0)}% drawn`)}
+      ${kpi('Forecast (EAC)',fmtM(t.eac),'var(--pdo)',`<span class="delta ${variance>0?'down':'up'}">${variance>0?'+':''}${fmtM(Math.abs(variance))}</span> vs baseline`)}
+      ${kpi('Cost index',t.cpi.toFixed(2),t.cpi<0.95?'var(--red)':t.cpi<1?'var(--amber)':'var(--green)','portfolio CPI')}
+    </div>
+    <div class="two">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Budget vs forecast</div>
+          <div class="seg"><button class="${state.capexView==='directorate'?'on':''}" onclick="setCapexView('directorate')">Directorate</button>
+          <button class="${state.capexView==='cluster'?'on':''}" onclick="setCapexView('cluster')">Cluster</button>
+          <button class="${state.capexView==='phase'?'on':''}" onclick="setCapexView('phase')">Phase</button></div></div>
+        <div class="chart-box tall"><canvas id="cxBar"></canvas></div>
+      </div>
+      <div class="card"><div class="card-head"><div class="card-title">Cumulative spend S-curve</div><div class="card-note">planned vs actual</div></div>
+        <div class="chart-box tall"><canvas id="cxScurve"></canvas></div></div>
+    </div>
+    <div class="card" style="margin-top:16px"><div class="card-head"><div class="card-title">Largest cost-variance projects</div><div class="card-note">forecast vs baseline</div></div>
+      <div class="tablewrap"><table><thead><tr><th>Project</th><th>Cluster</th><th>Band</th><th>Baseline</th><th>Spent</th><th>Forecast EAC</th><th>Variance</th><th>CPI</th></tr></thead>
+      <tbody>${list.slice().sort((a,b)=>Math.abs(b.eac-b.baselineCapex)-Math.abs(a.eac-a.baselineCapex)).slice(0,12).map(p=>{const v=p.eac-p.baselineCapex;
+        return `<tr onclick="openProject(${p.id})"><td><div class="proj-name">${p.name}</div><div class="proj-code">${p.code}</div></td>
+          <td>${p.cluster}</td><td><span class="pill">${p.capexBand}</span></td>
+          <td class="num">${fmtM(p.baselineCapex)}</td><td class="num">${fmtM(p.actualCapex)}</td><td class="num">${fmtM(p.eac)}</td>
+          <td class="num" style="color:${v>0?'var(--red)':'var(--green)'}">${v>0?'+':''}${fmtM1(Math.abs(v))}</td>
+          <td class="num" style="color:${p.cpi<0.95?'var(--red)':'var(--ink-2)'}">${p.cpi}</td></tr>`}).join('')}</tbody></table></div></div>`;
+
+  // bar
+  let keys,fn;
+  if(state.capexView==='directorate'){keys=[...new Set(list.map(p=>p.dirCode))];fn=k=>p=>p.dirCode===k}
+  else if(state.capexView==='cluster'){keys=[...new Set(list.map(p=>p.cluster))];fn=k=>p=>p.cluster===k}
+  else{keys=PHASES;fn=k=>p=>p.phase===k}
+  const base=keys.map(k=>list.filter(fn(k)).reduce((s,p)=>s+p.baselineCapex,0));
+  const spent=keys.map(k=>list.filter(fn(k)).reduce((s,p)=>s+p.actualCapex,0));
+  const eac=keys.map(k=>list.filter(fn(k)).reduce((s,p)=>s+p.eac,0));
+  chart('cxBar',{type:'bar',data:{labels:keys,datasets:[
+    {label:'Baseline',data:base,backgroundColor:'#3a546b',borderRadius:4},
+    {label:'Spent',data:spent,backgroundColor:C.green,borderRadius:4},
+    {label:'Forecast',data:eac,backgroundColor:C.pdo,borderRadius:4}]},options:baseOpts({money:true})});
+  // s-curve (synthetic monthly)
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const planned=months.map((m,i)=>t.baseline*(0.04+0.085*i)*(i<=11?1:1));
+  let cum=0;const plan=months.map((m,i)=>{cum=t.baseline*Math.min(1,(i+1)/13);return Math.round(cum)});
+  const act=months.map((m,i)=>i<=5?Math.round(t.actual*((i+1)/6)):null);
+  chart('cxScurve',{type:'line',data:{labels:months,datasets:[
+    {label:'Planned',data:plan,borderColor:C.blue,backgroundColor:'transparent',tension:.35,pointRadius:0,borderWidth:2},
+    {label:'Actual',data:act,borderColor:C.pdo,backgroundColor:'rgba(230,51,41,.08)',fill:true,tension:.35,pointRadius:0,borderWidth:2.5}]},
+    options:baseOpts({money:true})});
+}
+window.setCapexView=v=>{state.capexView=v;render()};
+
+window.__VIEWS_B__=true;
+/* ===================== chart theming ===================== */
+function baseOpts(o={}){
+  return {responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:o.legend!==false,position:'bottom',labels:{color:C.ink2,font:{family:'IBM Plex Sans',size:11},boxWidth:10,boxHeight:10,padding:14,usePointStyle:true}},
+      tooltip:{backgroundColor:'#0B121A',borderColor:C.line,borderWidth:1,titleColor:C.ink,bodyColor:C.ink2,padding:10,
+        callbacks:o.money?{label:ctx=>` ${ctx.dataset.label||''}: ${fmtM(ctx.parsed.y??ctx.parsed)}`}:{}}},
+    scales:{
+      x:{stacked:!!o.stacked,grid:{display:false},ticks:{color:C.ink3,font:{family:'IBM Plex Mono',size:10}}},
+      y:{stacked:!!o.stacked,grid:{color:C.grid},ticks:{color:C.ink3,font:{family:'IBM Plex Mono',size:10},
+        callback:o.money?(v=>v>=1000?'$'+(v/1000).toFixed(1)+'B':'$'+v+'M'):(v=>v)}}}};
+}
+
+/* ===================== 7. DATABASE ===================== */
+const COLS=[
+ {k:'code',t:'Code',f:p=>`<span class="proj-code">${p.code}</span>`},
+ {k:'name',t:'Project',f:p=>`<span class="proj-name">${p.name}</span>`},
+ {k:'directorate',t:'Directorate',f:p=>`<span class="pill" style="color:${DIRC[p.dirCode]}">${p.dirCode}</span>`},
+ {k:'cluster',t:'Cluster',f:p=>p.cluster},
+ {k:'phase',t:'Phase',f:p=>p.phase},
+ {k:'milestone',t:'M/S',f:p=>`<span class="tag n">${p.milestone}</span>`},
+ {k:'capexBand',t:'Band',f:p=>`<span class="pill">${p.capexBand}</span>`,n:1},
+ {k:'baselineCapex',t:'Baseline',f:p=>fmtM(p.baselineCapex),n:1},
+ {k:'eac',t:'Forecast',f:p=>fmtM(p.eac),n:1},
+ {k:'spi',t:'SPI',f:p=>`<span style="color:${p.spi<0.95?'var(--red)':p.spi<1?'var(--amber)':'var(--green)'}">${p.spi}</span>`,n:1},
+ {k:'cpi',t:'CPI',f:p=>`<span style="color:${p.cpi<0.95?'var(--red)':p.cpi<1?'var(--amber)':'var(--green)'}">${p.cpi}</span>`,n:1},
+ {k:'scheduleVarDays',t:'Sched',f:p=>`<span style="color:${p.scheduleVarDays>40?'var(--red)':p.scheduleVarDays>0?'var(--amber)':'var(--green)'}">${p.scheduleVarDays>0?'+':''}${p.scheduleVarDays}d</span>`,n:1},
+ {k:'pct',t:'%',f:p=>`<div class="varbar"><div class="minibar" style="width:54px"><i style="width:${p.pct}%;background:${ragColor(p.rag)}"></i></div><span class="mono" style="font-size:10px">${p.pct}</span></div>`,n:1},
+ {k:'rag',t:'Health',f:p=>tagRag(p.rag)},
+];
+function vDatabase(c){
+  let list=filtered().slice();
+  list.sort((a,b)=>{const av=a[state.sortKey],bv=b[state.sortKey];return (av<bv?-1:av>bv?1:0)*state.sortDir});
+  c.innerHTML=`
+    <div class="card-head" style="margin-bottom:12px">
+      <div class="card-note"><b style="color:var(--ink)">${list.length}</b> projects · click a column to sort · click a row for detail</div>
+      <button class="btn ghost" onclick="exportCSV()">Export CSV</button>
+    </div>
+    <div class="tablewrap"><table><thead><tr>${COLS.map(col=>
+      `<th onclick="sortBy('${col.k}')" style="${col.n?'text-align:right':''}">${col.t}${state.sortKey===col.k?(state.sortDir>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead>
+      <tbody>${list.map(p=>`<tr onclick="openProject(${p.id})">${COLS.map(col=>`<td class="${col.n?'num':''}">${col.f(p)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${COLS.length}" class="empty">No matches.</td></tr>`}</tbody></table></div>`;
+}
+window.sortBy=k=>{if(state.sortKey===k)state.sortDir*=-1;else{state.sortKey=k;state.sortDir=(k==='name'||k==='code'||k==='cluster')?1:-1}render()};
+window.exportCSV=()=>{const list=filtered();const head=['Code','Name','Directorate','Cluster','Phase','DG','Milestone','Band','BaselineUSDm','SpentUSDm','ForecastEACUSDm','SPI','CPI','SchedVarDays','PctComplete','RAG','Corporate'];
+  const rows=list.map(p=>[p.code,p.name,p.directorate,p.cluster,p.phase,p.dg,p.milestone,p.capexBand,p.baselineCapex,p.actualCapex.toFixed(1),p.eac.toFixed(1),p.spi,p.cpi,p.scheduleVarDays,p.pct,p.rag,p.isCorporate?'Yes':'No']);
+  const csv=[head,...rows].map(r=>r.map(x=>`"${x}"`).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='pdo_portfolio.csv';a.click()};
+
+/* ===================== 8. ANALYTICS & WHAT-IF ===================== */
+function vAnalytics(c){
+  const list=filtered();
+  c.innerHTML=`
+   <div class="two">
+     <div class="card">
+       <div class="card-head"><div class="card-title">Cost vs schedule performance</div><div class="card-note">bubble size = CAPEX · target zone shaded</div></div>
+       <div class="chart-box tall"><canvas id="anScatter"></canvas></div>
+       <div class="legend"><span><span class="dot g"></span>On track</span><span><span class="dot a"></span>Watch</span><span><span class="dot r"></span>Red</span></div>
+     </div>
+     <div class="card">
+       <div class="card-head"><div><div class="eyebrow">What-if engine</div><div class="card-title" style="margin-top:3px">Stress the portfolio</div></div>
+         <button class="btn ghost" onclick="resetSens()">Reset</button></div>
+       <div class="slider-row"><label>CAPEX escalation (inflation / market) <b id="svCapex">+0%</b></label>
+         <input type="range" min="0" max="40" value="${state.sens.capex}" oninput="updateSens('capex',this.value)"></div>
+       <div class="slider-row"><label>Scope growth <b id="svScope">+0%</b></label>
+         <input type="range" min="0" max="30" value="${state.sens.scope}" oninput="updateSens('scope',this.value)"></div>
+       <div class="slider-row"><label>Schedule slip <b id="svSlip">+0 mo</b></label>
+         <input type="range" min="0" max="18" value="${state.sens.slip}" oninput="updateSens('slip',this.value)"></div>
+       <div class="slider-row"><label>Contingency available <b id="svCont">8%</b></label>
+         <input type="range" min="0" max="20" value="${state.sens.contingency}" oninput="updateSens('contingency',this.value)"></div>
+       <div class="scenario-out" id="scenOut"></div>
+     </div>
+   </div>
+   <div class="two" style="margin-top:16px">
+     <div class="card"><div class="card-head"><div class="card-title">Forecast cost distribution</div><div class="card-note">Monte Carlo · 2,000 runs</div></div>
+       <div class="chart-box"><canvas id="anMonte"></canvas></div>
+       <div id="monteStats" class="legend"></div></div>
+     <div class="card"><div class="card-head"><div class="card-title">Sensitivity — driver impact on forecast</div><div class="card-note">isolated effect at current setting</div></div>
+       <div class="chart-box"><canvas id="anTornado"></canvas></div></div>
+   </div>`;
+  // scatter
+  const pts=list.map(p=>({x:p.spi,y:p.cpi,r:Math.max(4,Math.sqrt(p.baselineCapex)/2.2),bg:ragColor(p.rag)+'cc',pid:p.id,name:p.name}));
+  chart('anScatter',{type:'bubble',data:{datasets:[{data:pts,backgroundColor:pts.map(p=>p.bg),borderColor:'#0E1620',borderWidth:1}]},
+    options:{...baseOpts({legend:false}),onClick:(e,els)=>{if(els.length)openProject(pts[els[0].index].pid)},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>{const d=ctx.raw;return ` ${d.name}: SPI ${d.x.toFixed(2)} / CPI ${d.y.toFixed(2)}`}}}},
+      scales:{x:{title:{display:true,text:'Schedule (SPI)',color:C.ink3},min:0.6,max:1.25,grid:{color:C.grid},ticks:{color:C.ink3,font:{family:'IBM Plex Mono'}}},
+        y:{title:{display:true,text:'Cost (CPI)',color:C.ink3},min:0.7,max:1.2,grid:{color:C.grid},ticks:{color:C.ink3,font:{family:'IBM Plex Mono'}}}}}});
+  recomputeSens();
+}
+window.updateSens=(k,v)=>{state.sens[k]=+v;
+  document.getElementById('svCapex').textContent='+'+state.sens.capex+'%';
+  document.getElementById('svScope').textContent='+'+state.sens.scope+'%';
+  document.getElementById('svSlip').textContent='+'+state.sens.slip+' mo';
+  document.getElementById('svCont').textContent=state.sens.contingency+'%';
+  recomputeSens()};
+window.resetSens=()=>{state.sens={capex:0,slip:0,scope:0,contingency:8};render()};
+
+function stressProject(p,s){
+  const remaining=Math.max(0,p.eac-p.actualCapex);
+  const esc=remaining*s.capex/100;
+  const scopeAdd=p.baselineCapex*s.scope/100;
+  const burn=p.eac/36;                       // ~ monthly time-related cost
+  const schedCost=s.slip*burn*0.25;
+  return p.eac+esc+scopeAdd+schedCost;
+}
+function recomputeSens(){
+  const list=filtered(),s=state.sens;
+  const baseEAC=list.reduce((a,p)=>a+p.eac,0);
+  const baseBaseline=list.reduce((a,p)=>a+p.baselineCapex,0);
+  let stressed=list.reduce((a,p)=>a+stressProject(p,s),0);
+  const contingency=baseBaseline*s.contingency/100;
+  const net=Math.max(stressed-contingency,baseEAC*0.99);
+  const delta=(net-baseEAC)/baseEAC*100;
+  // projects pushed red: stressed cpi
+  const newlyRed=list.filter(p=>{const st=stressProject(p,s);const cpi2=p.baselineCapex/(st);return cpi2<0.9 && p.cpi>=0.9}).length;
+  const monthsLate=(s.slip*0.7+delta*0.15).toFixed(1);
+  const out=document.getElementById('scenOut'); if(!out)return;
+  out.innerHTML=`
+    <div class="scenario-box"><div class="sb-lbl">Forecast CAPEX</div><div class="sb-val">${fmtM(net)}</div>
+      <div class="sb-sub" style="color:${delta>0?'var(--red)':'var(--green)'}">${delta>0?'+':''}${delta.toFixed(1)}% vs base</div></div>
+    <div class="scenario-box"><div class="sb-lbl">Over baseline</div><div class="sb-val">${fmtM(net-baseBaseline)}</div>
+      <div class="sb-sub" style="color:var(--ink-3)">net of ${fmtM(contingency)} contingency</div></div>
+    <div class="scenario-box"><div class="sb-lbl">Newly at risk</div><div class="sb-val" style="color:${newlyRed?'var(--red)':'var(--ink)'}">${newlyRed}</div>
+      <div class="sb-sub" style="color:var(--ink-3)">projects pushed red</div></div>`;
+  // monte carlo
+  const sigma=0.05+s.capex/260+s.scope/240+s.slip/200;
+  const N=2000,runs=[];for(let i=0;i<N;i++){runs.push(net*(1+gauss(0,sigma)))}
+  runs.sort((a,b)=>a-b);
+  const P=q=>runs[Math.floor(q*N)];
+  const p10=P(.1),p50=P(.5),p80=P(.8),p90=P(.9);
+  const bins=18,min=runs[0],max=runs[N-1],w=(max-min)/bins;
+  const hist=new Array(bins).fill(0);runs.forEach(v=>{hist[clamp(Math.floor((v-min)/w),0,bins-1)]++});
+  const labels=hist.map((_,i)=>fmtM(min+w*(i+0.5)));
+  const cols=hist.map((_,i)=>{const c0=min+w*(i+0.5);return c0<=p50?C.green:c0<=p80?C.amber:C.red});
+  chart('anMonte',{type:'bar',data:{labels,datasets:[{data:hist,backgroundColor:cols,borderRadius:3}]},
+    options:{...baseOpts({legend:false}),plugins:{legend:{display:false},tooltip:{enabled:false}},
+      scales:{x:{grid:{display:false},ticks:{color:C.ink3,font:{size:8,family:'IBM Plex Mono'},maxRotation:60,autoSkip:true,maxTicksLimit:6}},
+        y:{grid:{color:C.grid},ticks:{color:C.ink3,font:{family:'IBM Plex Mono',size:9}}}}}});
+  document.getElementById('monteStats').innerHTML=
+    `<span><b style="color:var(--green)">P50</b>&nbsp;${fmtM(p50)}</span><span><b style="color:var(--amber)">P80</b>&nbsp;${fmtM(p80)}</span><span><b style="color:var(--red)">P90</b>&nbsp;${fmtM(p90)}</span><span style="color:var(--ink-3)">σ ${(sigma*100).toFixed(1)}%</span>`;
+  // tornado
+  const drivers=[
+    ['CAPEX escalation',list.reduce((a,p)=>a+Math.max(0,p.eac-p.actualCapex)*s.capex/100,0)],
+    ['Scope growth',baseBaseline*s.scope/100],
+    ['Schedule slip',list.reduce((a,p)=>a+(p.eac/36)*s.slip*0.25,0)],
+    ['Contingency',-contingency],
+  ].sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));
+  chart('anTornado',{type:'bar',data:{labels:drivers.map(d=>d[0]),datasets:[{data:drivers.map(d=>d[1]),
+    backgroundColor:drivers.map(d=>d[1]<0?C.green:C.pdo),borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:ctx=>` ${ctx.parsed.x>0?'+':''}${fmtM(ctx.parsed.x)}`}}},
+      scales:{x:{grid:{color:C.grid},ticks:{color:C.ink3,font:{family:'IBM Plex Mono',size:9},callback:v=>fmtM(v)}},
+        y:{grid:{display:false},ticks:{color:C.ink2,font:{family:'IBM Plex Sans',size:11}}}}}});
+}
+
+/* ===================== DRAWER / PROJECT DETAIL ===================== */
+function openDrawerHTML(html){document.getElementById('drawer').innerHTML=html;document.getElementById('drawer').classList.add('open');document.getElementById('scrim').classList.add('open')}
+window.closeDrawer=()=>{document.getElementById('drawer').classList.remove('open');document.getElementById('scrim').classList.remove('open');Object.keys(chartReg).forEach(k=>{if(k.startsWith('dt')||k==='clPhase'){chartReg[k].destroy();delete chartReg[k]}})};
+window.openProject=id=>{
+  const p=PROJECTS.find(x=>x.id===id);if(!p)return;
+  const v=p.scheduleVarDays;const cv=(p.costVarPct*100);
+  const tl=MILESTONES.findIndex(m=>m.m===p.milestone);
+  openDrawerHTML(`
+   <div class="drawer-head"><button class="drawer-close" onclick="closeDrawer()">✕</button>
+     <div class="eyebrow" style="color:${DIRC[p.dirCode]}">${p.directorate} · ${p.cluster}</div>
+     <div class="page-title" style="margin-top:4px">${p.name}</div>
+     <div class="page-sub"><span class="mono">${p.code}</span> &nbsp;${tagRag(p.rag)} ${p.isCorporate?'<span class="tag a" style="margin-left:4px">★ Corporate</span>':''}</div>
+   </div>
+   <div class="drawer-body">
+     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+       <span class="tag n">${p.phase}</span><span class="tag n">${p.dg}</span><span class="tag n">${p.milestone}</span>
+       <span class="tag n">${p.arch.plot}</span><span class="tag n">${p.arch.field}</span><span class="tag n">${p.arch.stream}</span><span class="tag n">${p.arch.type}</span><span class="tag n">Band ${p.capexBand}</span>
+     </div>
+     <div class="section-h">Current milestone</div>
+     <div style="font-size:13px;color:var(--ink-2)">${p.milestoneDesc}</div>
+     <div class="minibar" style="margin-top:10px;height:8px"><i style="width:${p.pct}%;background:${ragColor(p.rag)}"></i></div>
+     <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ink-3);font-family:var(--mono);margin-top:4px"><span>${p.pct}% complete</span><span>${p.pmocCount} PMOC${p.pmocCount!==1?'s':''}</span></div>
+
+     <div class="section-h">Cost (USD millions)</div>
+     <div class="kv">
+       <div><div class="kv-l">Baseline (BAC)</div><div class="kv-v">${fmtM(p.baselineCapex)}</div></div>
+       <div><div class="kv-l">Spent (AC)</div><div class="kv-v">${fmtM(p.actualCapex)}</div></div>
+       <div><div class="kv-l">Forecast (EAC)</div><div class="kv-v" style="color:${p.eac>p.baselineCapex?'var(--red)':'var(--green)'}">${fmtM(p.eac)}</div></div>
+       <div><div class="kv-l">Cost variance</div><div class="kv-v" style="color:${cv>0?'var(--red)':'var(--green)'}">${cv>0?'+':''}${cv.toFixed(1)}%</div></div>
+     </div>
+     <div class="section-h">Schedule</div>
+     <div class="kv">
+       <div><div class="kv-l">Baseline finish</div><div class="kv-v">${fmtDate(p.baselineFinish)}</div></div>
+       <div><div class="kv-l">Forecast finish</div><div class="kv-v" style="color:${v>40?'var(--red)':v>0?'var(--amber)':'var(--green)'}">${fmtDate(p.forecastFinish)}</div></div>
+       <div><div class="kv-l">Schedule variance</div><div class="kv-v" style="color:${v>0?'var(--red)':'var(--green)'}">${v>0?'+':''}${v} days</div></div>
+       <div><div class="kv-l">Next milestone</div><div class="kv-v">${fmtDate(p.nextMsForecast)}</div></div>
+     </div>
+     <div class="section-h">Earned value</div>
+     <div class="kv">
+       <div><div class="kv-l">SPI</div><div class="kv-v" style="color:${p.spi<0.95?'var(--red)':p.spi<1?'var(--amber)':'var(--green)'}">${p.spi}</div></div>
+       <div><div class="kv-l">CPI</div><div class="kv-v" style="color:${p.cpi<0.95?'var(--red)':p.cpi<1?'var(--amber)':'var(--green)'}">${p.cpi}</div></div>
+       <div><div class="kv-l">Risk score</div><div class="kv-v">${p.riskScore}/100</div></div>
+       <div><div class="kv-l">Earned value</div><div class="kv-v">${fmtM(p.ev)}</div></div>
+     </div>
+     ${p.isCorporate?`<div class="section-h">Corporate commitment</div>
+       <div class="kv"><div><div class="kv-l">Target date</div><div class="kv-v">${fmtDate(p.corpTarget)}</div></div>
+       <div><div class="kv-l">Status</div><div class="kv-v">${p.corpStatus}</div></div></div>`:''}
+     ${p.pmocCount?`<div class="section-h">PMOC</div><div style="font-size:12.5px;color:var(--ink-2);background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:11px 13px"><b style="color:var(--amber)">${p.pmocCount} change(s) logged.</b> ${p.pmocReason}.</div>`:''}
+   </div>`);
+};
+
+/* ===================== INIT ===================== */
+function init(){
+  if(window.Chart){Chart.defaults.color=C.ink2;Chart.defaults.font.family='IBM Plex Sans';Chart.defaults.font.size=11}
+  buildShell();
+  document.querySelector('.nav-item[data-view="overview"]').classList.add('active');
+  render();
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+}
+init();
+
+</script>
+</body>
+</html>
